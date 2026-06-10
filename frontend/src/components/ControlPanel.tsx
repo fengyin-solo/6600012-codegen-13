@@ -103,6 +103,40 @@ export default function ControlPanel() {
           className="w-full accent-pink-500" />
       </div>
 
+      {/* Heatmap */}
+      <div className="border-t border-gray-700 pt-4">
+        <div className="flex items-center justify-between mb-2">
+          <label className="text-xs text-gray-400">碰撞热区</label>
+          <button
+            onClick={() => store.setShowHeatmap(!store.showHeatmap)}
+            className={`px-3 py-1 rounded text-xs font-medium transition ${
+              store.showHeatmap
+                ? 'bg-orange-500 text-white'
+                : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+            }`}
+          >
+            {store.showHeatmap ? '🔥 开启' : '关闭'}
+          </button>
+        </div>
+        {store.showHeatmap && (
+          <div>
+            <label className="text-xs text-gray-400">衰减速度: {((1 - store.heatmapDecay) * 100).toFixed(1)}%</label>
+            <input
+              type="range"
+              min={0.8}
+              max={0.995}
+              step={0.005}
+              value={store.heatmapDecay}
+              onChange={e => store.setHeatmapDecay(Number(e.target.value))}
+              className="w-full accent-orange-500"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              数值越小，热区消失越快；数值越大，热区留存越久
+            </p>
+          </div>
+        )}
+      </div>
+
       {/* Controls */}
       <div className="flex gap-2 mt-2">
         <button

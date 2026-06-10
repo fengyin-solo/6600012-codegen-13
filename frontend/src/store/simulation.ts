@@ -26,6 +26,8 @@ interface SimStore extends SimulationParams {
   particles: Particle[]
   fps: number
   totalEnergy: number
+  showHeatmap: boolean
+  heatmapDecay: number
   setMode: (mode: SimMode) => void
   setParticleCount: (count: number) => void
   setParam: <K extends keyof SimulationParams>(key: K, value: SimulationParams[K]) => void
@@ -33,6 +35,8 @@ interface SimStore extends SimulationParams {
   setFps: (fps: number) => void
   setTotalEnergy: (e: number) => void
   applyPreset: (preset: Partial<SimulationParams>) => void
+  setShowHeatmap: (show: boolean) => void
+  setHeatmapDecay: (decay: number) => void
 }
 
 export const useSimStore = create<SimStore>((set, get) => ({
@@ -47,6 +51,8 @@ export const useSimStore = create<SimStore>((set, get) => ({
   particles: randomParticles(300),
   fps: 0,
   totalEnergy: 0,
+  showHeatmap: false,
+  heatmapDecay: 0.95,
   setMode: (mode) => set({ mode }),
   setParticleCount: (count) => set({ particleCount: count, particles: randomParticles(count) }),
   setParam: (key, value) => set({ [key]: value } as any),
@@ -61,4 +67,6 @@ export const useSimStore = create<SimStore>((set, get) => ({
     const { particleCount } = get()
     set({ particles: randomParticles(particleCount) })
   },
+  setShowHeatmap: (show) => set({ showHeatmap: show }),
+  setHeatmapDecay: (decay) => set({ heatmapDecay: decay }),
 }))

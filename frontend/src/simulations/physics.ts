@@ -1,4 +1,4 @@
-import type { Particle, SimMode } from '../types'
+import type { Particle, SimMode, CollisionHeatmapData, HeatmapCell } from '../types'
 
 const BOUND = 12
 
@@ -89,4 +89,87 @@ export function applyPhysics(
 
     return { ...p, position: pos, velocity: vel }
   })
+}
+
+const GRID_SIZE = 8
+const CELL_SIZE = (BOUND * 2) / GRID_SIZE
+
+function createEmptyHeatmap(): CollisionHeatmapData {
+  const cells: HeatmapCell[] = []
+  for (let x = 0; x < GRID_SIZE; x++) {
+    for (let y = 0; y < GRID_SIZE; y++) {
+      for (let z = 0; z < GRID_SIZE; z++) {
+        cells.push({ x, y, z, intensity: 0 })
+      }
+    }
+  }
+  return { cells, maxIntensity: 0, gridSize: GRID_SIZE, cellSize: CELL_SIZE }
+}
+
+function posToGridIndex(pos: number): number {
+  const idx = Math.floor((pos + BOUND) / CELL_SIZE)
+  return Math.max(0, Math.min(GRID_SIZE - 1, idx))
+}
+
+function getCellIndex(x: number, y: number, z: number): number {
+  return x * GRID_SIZE * GRID_SIZE + y * GRID_SIZE + z
+}
+
+export function updateHeatmap(
+  particles: Particle[],
+  prevHeatmap: CollisionHeatmapData | null,
+  decay: number
+): CollisionHeatmapData {
+  const heatmap = prevHeatmap || createEmptyHeatmap()
+
+  heatmap.cells.forEach(cell => {
+    cell.intensity *= decay
+  })
+
+  const collisionPositions: [number, number, number][] = []
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i]
+    for (let j = i + 1; j < particles.length; j++) {
+      const q = particles[j]
+      const dx = q.position[0] - p.position[0]
+      const dy = q.position[1] - p.position[1]
+      const dz = q.position[2] - p.position[2]
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz)
+      if (dist < p.radius + q.radius + 0.1) {
+        const midX = (p.position[0] + q.position[0]) / 2
+        const midY = (p.position[1] + q.position[1]) / 2
+        const midZ = (p.position[2] + q.position[2]) / 2
+        collisionPositions.push([midX, midY, midZ])
+      }
+    }
+  }
+
+  collisionPositions.forEach(([x, y, z]) => {
+    const gx = posToGridIndex(x)
+    const gy = posToGridIndex(y)
+    const gz = posToGridIndex(z)
+    const idx = getCellIndex(gx, gy, gz)
+    heatmap.cells[idx].intensity += 2.0
+  })
+
+  particles.forEach(p => {
+    const speed = Math.sqrt(
+      p.velocity[0] ** 2 + p.velocity[1] ** 2 + p.velocity[2] ** 2
+    )
+    if (speed > 0.1) {
+      const gx = posToGridIndex(p.position[0])
+      const gy = posToGridIndex(p.position[1])
+      const gz = posToGridIndex(p.position[2])
+      const idx = getCellIndex(gx, gy, gz)
+      heatmap.cells[idx].intensity += speed * 0.05
+    }
+  })
+
+  heatmap.maxIntensity = Math.max(
+    ...heatmap.cells.map(c => c.intensity),
+    0.001
+  )
+
+  return heatmap
 }

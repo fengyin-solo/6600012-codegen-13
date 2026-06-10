@@ -25,3 +25,17 @@ export interface Preset {
   name: string
   params: Partial<SimulationParams>
 }
+
+export interface HeatmapCell {
+  x: number
+  y: number
+  z: number
+  intensity: number
+}
+
+export interface CollisionHeatmapData {
+  cells: HeatmapCell[]
+  maxIntensity: number
+  gridSize: number
+  cellSize: number
+}
